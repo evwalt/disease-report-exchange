@@ -45,7 +45,7 @@ jobs:
           dotnet-version: '10.0.x'
       - uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '24'
       - run: scripts/dotnet.sh build -warnaserror
       - name: Configure SQL Server and verify migrations, reference, tuning, restore, and Agent
         env:
