@@ -15,6 +15,7 @@ FETCH NEXT FROM job_cursor INTO @Name,@Command,@Frequency,@Interval,@StartTime;
 WHILE @@FETCH_STATUS = 0
 BEGIN
     IF EXISTS (SELECT 1 FROM dbo.sysjobs WHERE name = @Name) EXEC dbo.sp_delete_job @job_name = @Name;
+    SET @Id = NULL; -- sp_add_job treats a supplied ID as a job from a master server.
     EXEC dbo.sp_add_job @job_name = @Name, @job_id = @Id OUTPUT;
     EXEC dbo.sp_add_jobstep @job_id = @Id, @step_name = @Name, @subsystem = 'TSQL',
         @database_name = 'Exchange', @command = @Command, @flags = 4;
