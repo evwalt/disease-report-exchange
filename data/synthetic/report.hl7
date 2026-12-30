@@ -1,0 +1,5 @@
+MSH|^~\&|FAKE-LAB|SYNTHETIC-FACILITY|EXCHANGE|EXCHANGE|20261230140000||ORU^R01^ORU_R01|SAMPLE-001|P|2.5.1
+PID|1||FAKE-PATIENT-001^^^FAKE-LAB^MR~FAKE-ALIAS-001^^^FAKE-LAB^PI||DEMO-NOBODY^EXAMPLE-ONLY||||||^^Berkeley^CA^^^^^Alameda
+OBR|1|||DEMO-DISEASE^Synthetic observation||||||||||||||||||20261230135900
+OBX|1|ST|DEMO-DISEASE^Synthetic observation||Example-only result~Second result||||||F|||20261230135500
+OBX|2|ST|DEMO-OTHER^Synthetic follow-up||Synthetic follow-up||||||F

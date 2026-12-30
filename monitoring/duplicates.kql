@@ -1,0 +1,4 @@
+AppTraces
+| where TimeGenerated > ago(15m)
+| where Message startswith "Intake " and tostring(Properties.Outcome) == "Duplicate"
+| summarize Duplicates = count() by bin(TimeGenerated, 5m)

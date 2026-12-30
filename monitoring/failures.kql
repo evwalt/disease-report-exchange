@@ -1,0 +1,6 @@
+AppTraces
+| where TimeGenerated > ago(15m)
+| where Message startswith "Intake "
+| extend Outcome = tostring(Properties.Outcome)
+| where Outcome in ("AE", "AR", "Conflict", "Timeout", "Unavailable")
+| summarize Events = count() by bin(TimeGenerated, 5m), Outcome

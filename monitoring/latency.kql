@@ -1,0 +1,4 @@
+AppRequests
+| where TimeGenerated > ago(15m)
+| where tostring(Url) endswith "/api/reports"
+| summarize P95Ms = percentile(DurationMs, 95) by bin(TimeGenerated, 5m)

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Legacy.FlatFile</RootNamespace>
+    <OptionStrict>On</OptionStrict>
+  </PropertyGroup>
+</Project>

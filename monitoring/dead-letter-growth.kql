@@ -1,0 +1,6 @@
+AppTraces
+| where TimeGenerated > ago(15m)
+| where Message startswith "Dead-letter backlog "
+| summarize OpenCount = max(tolong(Properties.OpenCount)) by bin(TimeGenerated, 5m)
+| sort by TimeGenerated asc
+| extend Growth = OpenCount - prev(OpenCount)

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Exchange.Cli/Exchange.Cli.csproj" />
+    <Project Path="src/Exchange.Core/Exchange.Core.csproj" />
+    <Project Path="src/Exchange.Data/Exchange.Data.csproj" />
+    <Project Path="src/Exchange.Functions/Exchange.Functions.csproj" />
+    <Project Path="src/Legacy.FlatFile/Legacy.FlatFile.vbproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Exchange.Core.Tests/Exchange.Core.Tests.csproj" />
+  </Folder>
+</Solution>

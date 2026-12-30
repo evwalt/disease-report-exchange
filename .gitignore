@@ -1,0 +1,8 @@
+bin/
+obj/
+.local/
+build/
+local.settings.json
+.env*
+__pycache__/
+.venv/
