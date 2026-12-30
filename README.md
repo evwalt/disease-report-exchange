@@ -76,14 +76,14 @@ Run `scripts/dotnet.sh test` for parser, validation, routing, and legacy parity 
 
 ## Results
 
-The CI job summary is the source for benchmark reads, restore duration, count reconciliation, and blocking recovery timings.
+These figures come from a [GitHub Actions run](https://github.com/evwalt/disease-report-exchange/actions/runs/52827826378) on December 30, 2026. Timings vary with the runner.
 
 | Evidence | Result |
 | --- | --- |
-| Baseline and tuned logical reads | RESULT_PENDING |
-| Restore elapsed time and checksum comparison | RESULT_PENDING |
-| State and jurisdiction discrepancies | RESULT_PENDING |
-| Blocked intake recovery time | RESULT_PENDING |
+| Baseline and tuned logical reads | 5,427 to 5 on 200,000 synthetic rows, with matching results |
+| Restore elapsed time and checksum comparison | 500,000 synthetic rows recovered in 13.8 seconds, with matching row count and checksum and a clean `DBCC CHECKDB` |
+| State and jurisdiction discrepancies | 4,550 rows loaded. Of 650 comparison groups, 20 show a nonzero difference and 616 cannot be compared because the jurisdiction or state value is missing. |
+| Blocked intake recovery time | 9 seconds from induced lock to verified recovery, with both reports stored once |
 
 ## Roadmap
 
