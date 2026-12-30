@@ -26,7 +26,7 @@ grep -q 'file changed or disappeared' build/migration-check/result.log
 cli load data/reference/idbcounts.csv | tee build/reference-load.log
 cli load data/reference/idbcounts.csv | diff build/reference-load.log -
 "$sql" -d Exchange < db/config/assertions.sql | tee build/sql-assertions.log
-"$sql" -d Exchange < db/config/benchmark.sql | tee build/benchmark.log
+"$sql" -d Exchange < db/config/benchmark.sql 2>&1 | tee build/benchmark.log
 awk '
     /BENCHMARK_BASELINE/ { phase="baseline" }
     /BENCHMARK_TUNED/ { phase="tuned" }
@@ -40,7 +40,7 @@ awk '
         if (!reads["baseline"] || !reads["tuned"] || reads["baseline"] <= reads["tuned"]) exit 1;
     }
 ' build/benchmark.log | tee build/benchmark-reads.log
-"$sql" -d master < db/drill/restore.sql | tee build/restore.log
+"$sql" -d master < db/drill/restore.sql 2>&1 | tee build/restore.log
 "$sql" -d msdb < db/config/agent.sql
 wait_for_backup() {
     local type=$1 count
