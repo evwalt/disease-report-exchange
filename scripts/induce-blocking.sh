@@ -13,14 +13,14 @@ cleanup() {
 }
 trap cleanup EXIT
 started=$(date +%s)
-printf -v lock_tag '0x%016x' "$$"
-"$sql" -d Exchange -Q "SET NOCOUNT ON; SET CONTEXT_INFO $lock_tag; BEGIN TRAN; SELECT COUNT_BIG(*) FROM dbo.Intake WITH (TABLOCKX, HOLDLOCK); WAITFOR DELAY '00:00:45'; ROLLBACK;" >"$dir/blocker.log" 2>&1 &
+lock_host="exchange-drill-$$"
+"$sql" -H "$lock_host" -d Exchange -Q "SET NOCOUNT ON; BEGIN TRAN; SELECT COUNT_BIG(*) FROM dbo.Intake WITH (TABLOCKX, HOLDLOCK); WAITFOR DELAY '00:00:45'; ROLLBACK;" >"$dir/blocker.log" 2>&1 &
 lock_pid=$!
 for attempt in {1..30}; do
-    blocker=$("$sql" -d Exchange -h -1 -W -Q "SET NOCOUNT ON; SELECT l.request_session_id FROM sys.dm_tran_locks l JOIN sys.dm_exec_sessions s ON s.session_id=l.request_session_id WHERE SUBSTRING(s.context_info, 1, 8) = $lock_tag AND resource_database_id=DB_ID() AND resource_type='OBJECT' AND resource_associated_entity_id=OBJECT_ID('dbo.Intake') AND request_mode='X' AND request_status='GRANT';" | tr -d '[:space:]')
+    blocker=$("$sql" -d Exchange -h -1 -W -Q "SET NOCOUNT ON; SELECT l.request_session_id FROM sys.dm_tran_locks l JOIN sys.dm_exec_sessions s ON s.session_id=l.request_session_id WHERE s.host_name = '$lock_host' AND resource_database_id=DB_ID() AND resource_type='OBJECT' AND resource_associated_entity_id=OBJECT_ID('dbo.Intake') AND request_mode='X' AND request_status='GRANT';" | tr -d '[:space:]')
     if [[ $blocker =~ ^[0-9]+$ ]]; then break; fi
     blocker=
-    if [[ $attempt == 30 ]]; then cat "$dir/blocker.log" >&2; exit 1; fi
+    if [[ $attempt == 30 ]]; then echo "No blocking session found" >&2; cat "$dir/blocker.log" >&2; exit 1; fi
     sleep 0.3
 done
 printf 'Blocker session %s acquired intake lock at %s UTC\n' "$blocker" "$(date -u +%FT%TZ)" | tee "$dir/timeline"
