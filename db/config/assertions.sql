@@ -7,7 +7,8 @@ IF NOT EXISTS (SELECT 1 FROM dbo.CurrentReferenceCounts WHERE Annotation = 1 AND
     OR NOT EXISTS (SELECT 1 FROM dbo.CurrentReferenceCounts WHERE Annotation = 2 AND MetricValue IS NULL)
     OR NOT EXISTS (SELECT 1 FROM dbo.CurrentReferenceCounts WHERE MetricValue = 0)
     THROW 51107, 'Public nulls, zeroes or annotations were lost.', 1;
-IF (SELECT COUNT(*) FROM dbo.SchemaChange WHERE VersionName = '003-reference.sql') <> 3
+IF (SELECT COUNT(*) FROM dbo.SchemaChange WHERE VersionName = '004-partners.sql') <> 3
+    OR (SELECT COUNT(*) FROM dbo.SchemaChange WHERE VersionName = '005-review.sql') <> 3
     THROW 51108, 'Expected apply, rollback and re-apply entries.', 1;
 DECLARE @LoadId uniqueidentifier = NEWID(), @Published uniqueidentifier;
 SELECT @Published = LoadId FROM dbo.ReferenceCurrent;

@@ -13,6 +13,7 @@ done
 cli() { scripts/dotnet.sh run --no-build --project src/Exchange.Cli -- "$@"; }
 cli migrate db
 cli rollback db
+cli rollback db
 cli migrate db
 mkdir -p build/migration-check/changes build/migration-check/rollback
 cp db/changes/*.sql build/migration-check/changes/
