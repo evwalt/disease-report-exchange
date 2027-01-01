@@ -6,9 +6,6 @@ pr:
     include: [main]
 
 parameters:
-  - name: poolName
-    type: string
-    default: SelfHostedMac
   - name: releasePoolName
     type: string
     default: SelfHostedMacRelease
@@ -20,7 +17,7 @@ parameters:
     default: unconfigured
 
 pool:
-  name: ${{ parameters.poolName }}
+  name: SelfHostedMac
   demands:
     - Agent.OS -equals Darwin
 
