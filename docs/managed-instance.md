@@ -36,3 +36,14 @@ DROP CREDENTIAL [https://<account>.blob.core.windows.net/<container>];
 ```
 
 Compare the restored intake count and representative reports with the source. At the end of the drill, run [teardown.sh](../scripts/azure/teardown.sh) for the dedicated group. The script deletes the instance first and waits for its virtual cluster before deleting the group. [Virtual cluster deletion](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/virtual-cluster-architecture)
+
+## Run the restore on a SQL Server VM
+
+The sandbox subscription has no Managed Instance quota. The same restore path runs on SQL Server 2022 Developer on an Azure VM with no inbound access. SQL Server on a VM leaves patching, networking, and backups to the operator, which Managed Instance handles.
+
+1. Create the VM from the `sql2022-ws2022` Developer image with an empty network security group, and schedule automatic shutdown.
+2. Create a storage account with two private containers. Upload a ZIP of the `config`, `changes`, and `drill` directories from `db` as `db.zip`.
+3. Run [grant-system.ps1](../scripts/azure/sql-vm/grant-system.ps1) and then [restore-drill.ps1](../scripts/azure/sql-vm/restore-drill.ps1) with `az vm run-command create`. Pass both shared access signatures with `--protected-parameters`.
+4. Check for `RESTORE DRILL PASSED`, and then delete the resource group.
+
+The drill applies the schema, backs up 500,000 synthetic rows to Blob Storage, verifies and restores the backup, compares row counts and checksums, runs `DBCC CHECKDB`, and runs the full backup, log backup, and integrity jobs in SQL Server Agent.

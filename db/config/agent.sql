@@ -1,10 +1,12 @@
 USE msdb;
 GO
 SET NOCOUNT ON;
+-- The instance's data directory keeps the script usable on Linux and Windows.
+DECLARE @Path nvarchar(260) = CONVERT(nvarchar(260), SERVERPROPERTY('InstanceDefaultDataPath'));
 DECLARE @Jobs table (Name sysname, Command nvarchar(max), Frequency int, Interval int, StartTime int);
 INSERT @Jobs VALUES
-(N'Exchange nightly full', N'BACKUP DATABASE Exchange TO DISK = ''/var/opt/mssql/data/exchange-agent-full.bak'' WITH INIT, CHECKSUM, COMPRESSION;', 1, 0, 10000),
-(N'Exchange log backup', N'BACKUP LOG Exchange TO DISK = ''/var/opt/mssql/data/exchange-agent-log.trn'' WITH NOINIT, CHECKSUM, COMPRESSION;', 4, 15, 0),
+(N'Exchange nightly full', N'BACKUP DATABASE Exchange TO DISK = ''' + @Path + N'exchange-agent-full.bak'' WITH INIT, CHECKSUM, COMPRESSION;', 1, 0, 10000),
+(N'Exchange log backup', N'BACKUP LOG Exchange TO DISK = ''' + @Path + N'exchange-agent-log.trn'' WITH NOINIT, CHECKSUM, COMPRESSION;', 4, 15, 0),
 (N'Exchange integrity check', N'DBCC CHECKDB (Exchange) WITH NO_INFOMSGS, ALL_ERRORMSGS;', 1, 0, 20000),
 (N'Exchange statistics', N'EXEC sys.sp_updatestats;', 1, 0, 30000),
 (N'Exchange dead-letter report', N'SELECT Reason, OpenCount, OldestAt, MaxAttempts FROM dbo.DeadLetterBacklog;', 1, 0, 40000);
