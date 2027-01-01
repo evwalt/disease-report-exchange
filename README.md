@@ -95,7 +95,6 @@ These figures come from a [GitHub Actions run](https://github.com/evwalt/disease
 ## Roadmap
 
 - Run the [SQL Managed Instance template](docs/managed-instance.md) in a subscription with quota for it.
-- Run the notebook on Databricks against the public CSV in a governed volume and verify the Delta tables and reconciliation.
 - Add a jurisdiction delivery connector with an agreed transport, acknowledgment policy, and delivery SLO.
 
 ## Repository structure

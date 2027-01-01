@@ -22,7 +22,7 @@ The workflow writes SQL and HTTP evidence to the job summary and uploads the raw
 
 ## Live Azure checks
 
-These checks ran on January 1, 2027 in temporary Azure resource groups with synthetic reports and the public disease counts.
+Unless noted, these checks ran on January 1, 2027 in temporary Azure resource groups with synthetic reports and the public disease counts.
 
 | Area | Measured evidence |
 | --- | --- |
@@ -31,6 +31,7 @@ These checks ran on January 1, 2027 in temporary Azure resource groups with synt
 | SFTP batch | A key-authenticated upload was processed through Event Grid and acknowledged with `AA`. The partner account could not list the results container. |
 | Data Factory | 4,550 public rows were copied, staged, and published. |
 | Failure drill | Removing the worker's database role made all eight reports return 503. The intake failure alert fired about four minutes later, the logs tied each refused report to an operation ID, and a resent report succeeded after the role was restored. |
+| Databricks notebook | On Databricks Free Edition, the notebook loaded 4,550 public rows from a Unity Catalog volume into Delta tables. Its 2,283 blank counts, 650 comparison groups, 20 nonzero differences, and 616 indeterminate groups matched the SQL Server results. |
 | Manual review | The Logic App found an open item, requested a decision, received the callback, and replayed the report. Unauthenticated calls to the review API and the test receiver returned 401. |
 | SQL Server VM restore | 500,000 rows were backed up to Blob Storage and restored in 6.2 seconds with matching row counts and checksums. `DBCC CHECKDB` and three SQL Server Agent jobs succeeded. |
 | Azure DevOps release | One artifact passed the build, tests, and three security gates, deployed to test with federated sign-in, waited for manual approval, and then deployed to production. Both health checks returned 200 in each environment. |
