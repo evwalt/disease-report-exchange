@@ -38,7 +38,7 @@ if [[ -n ${EXCHANGE_SFTP_PARTNERS_FILE:-} ]]; then
 fi
 az deployment group create -g "$group" -n exchange --template-file infra/main.bicep \
     --parameters "location=$location" "prefix=$prefix" "administratorName=$admin_name" \
-    "administratorObjectId=$admin_id" "operatorEmail=$EXCHANGE_OPERATOR_EMAIL" "${sftp_parameters[@]}" \
+    "administratorObjectId=$admin_id" "operatorEmail=$EXCHANGE_OPERATOR_EMAIL" ${sftp_parameters[@]+"${sftp_parameters[@]}"} \
     --query properties.outputs --output json >"$scratch/outputs.json"
 
 value() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["value"])' "$scratch/outputs.json" "$1"; }

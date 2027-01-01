@@ -24,7 +24,7 @@ unset AZURE_FEDERATED_TOKEN_FILE EXCHANGE_SQL
 az functionapp deployment source config-zip --resource-group "$EXCHANGE_GROUP" \
     --name "$EXCHANGE_APP" --src function.zip --build-remote false --only-show-errors --output none
 host=$(az functionapp show --resource-group "$EXCHANGE_GROUP" --name "$EXCHANGE_APP" \
-    --query defaultHostName --output tsv)
+    --query 'properties.defaultHostName || defaultHostName' --output tsv)
 [[ -n $host ]]
 for endpoint in live ready; do
     status=$(curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 \
