@@ -1,6 +1,6 @@
-# Disease report exchange
+# Disease Report Exchange
 
-Disease report exchange receives synthetic HL7 v2.5.1 laboratory reports and assigns them to California health jurisdictions. It pairs a durable, retry-safe intake with a separate public reference dataset for comparing reported disease counts.
+Disease Report Exchange receives synthetic HL7 v2.5.1 laboratory reports and assigns them to California health jurisdictions. It pairs a durable, retry-safe intake with a separate public reference dataset for comparing reported disease counts.
 
 ## Overview
 
