@@ -9,6 +9,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.CurrentReferenceCounts WHERE Annotation = 1 AND
     THROW 51107, 'Public nulls, zeroes or annotations were lost.', 1;
 IF (SELECT COUNT(*) FROM dbo.SchemaChange WHERE VersionName = '004-partners.sql') <> 3
     OR (SELECT COUNT(*) FROM dbo.SchemaChange WHERE VersionName = '005-review.sql') <> 3
+    OR (SELECT COUNT(*) FROM dbo.SchemaChange WHERE VersionName = '006-reference-bulk-copy.sql') <> 3
     THROW 51108, 'Expected apply, rollback and re-apply entries.', 1;
 DECLARE @LoadId uniqueidentifier = NEWID(), @Published uniqueidentifier;
 SELECT @Published = LoadId FROM dbo.ReferenceCurrent;
@@ -28,6 +29,14 @@ IF COALESCE(HAS_PERMS_BY_NAME('dbo.ReceiveReport','OBJECT','EXECUTE'), 0) <> 1
     THROW 51110, 'Intake role permissions are incorrect.', 1;
 REVERT;
 ALTER ROLE exchange_intake DROP MEMBER exchange_role_test;
+ALTER ROLE exchange_reference_stage ADD MEMBER exchange_role_test;
+EXECUTE AS USER = 'exchange_role_test';
+IF COALESCE(HAS_PERMS_BY_NAME('dbo.ReferenceStage','OBJECT','INSERT'), 0) <> 1
+    OR COALESCE(HAS_PERMS_BY_NAME('dbo.ReferenceStage','OBJECT','SELECT'), 0) <> 1
+    OR COALESCE(HAS_PERMS_BY_NAME('dbo.ReferenceStage','OBJECT','DELETE'), 0) <> 0
+    THROW 51112, 'Reference stage role permissions are incorrect.', 1;
+REVERT;
+ALTER ROLE exchange_reference_stage DROP MEMBER exchange_role_test;
 DROP USER exchange_role_test;
 IF NOT EXISTS (SELECT 1 FROM dbo.AuditEvent WHERE ActionName = 'CREATE_USER')
     THROW 51111, 'Permission audit did not capture user creation.', 1;

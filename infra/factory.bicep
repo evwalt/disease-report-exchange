@@ -63,8 +63,8 @@ resource blobLink 'Microsoft.DataFactory/factories/linkedservices@2018-06-01' = 
     type: 'AzureBlobStorage'
     typeProperties: {
       serviceEndpoint: storage.properties.primaryEndpoints.blob
+      // The Blob connector uses the factory identity when only the endpoint is given.
       accountKind: 'StorageV2'
-      authenticationType: 'SystemAssignedManagedIdentity'
     }
   }
   dependsOn: [landingRole]
