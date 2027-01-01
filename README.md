@@ -14,9 +14,12 @@ The public reference file, [idbcounts.csv](data/reference/idbcounts.csv), is fro
 flowchart LR
     Lab[Synthetic lab] --> Gateway[API Management]
     Gateway --> Worker[Azure Functions]
+    Lab --> SFTP[Optional SFTP batch drop]
+    SFTP --> Worker
     Worker --> Core[HL7 validation and routing]
     Core --> SQL[(SQL Server or Azure SQL)]
     SQL --> Review[Manual review and replay]
+    Review --> Logic[Optional Logic App callback]
     SQL --> Reports[Reporting views]
     CSV[Public counts CSV] --> ADF[Data Factory]
     ADF --> Blob[Private blob landing]
@@ -25,7 +28,9 @@ flowchart LR
     Worker --> Monitor[Application Insights and alerts]
 ```
 
-CI exercises Functions directly against SQL Server 2022 and Azurite. In Azure, API Management fronts the Functions app, Data Factory handles the public reference feed, and managed identities authenticate to storage, telemetry, and SQL.
+The GitHub Actions workflow exercises Functions directly against SQL Server 2022 and Azurite. In Azure, API Management fronts the Functions app, Data Factory handles the public reference feed, and managed identities authenticate to storage, telemetry, and SQL.
+
+See the [partner onboarding and renewal guide](docs/partner-connections.md), [manual review workflow](docs/review-workflow.md), and [release pipeline](docs/release-pipeline.md).
 
 ## Design decisions
 
@@ -52,7 +57,7 @@ scripts/dotnet.sh run --no-build --project src/Exchange.Cli -- migrate db
 scripts/dotnet.sh run --no-build --project src/Exchange.Cli -- load data/reference/idbcounts.csv
 ```
 
-With Azurite running, set `AzureWebJobsStorage=UseDevelopmentStorage=true` and `FUNCTIONS_WORKER_RUNTIME=dotnet-isolated`. From the repository root, start Functions and post the synthetic report.
+For a loopback-only parser exercise, set `EXCHANGE_REQUIRE_PARTNER_CERTIFICATE=false`. To test certificate admission, leave the default in place, register a test leaf, and supply its SHA-256 fingerprint to the local Function host as described in the [partner guide](docs/partner-connections.md). With Azurite running, set `AzureWebJobsStorage=UseDevelopmentStorage=true` and `FUNCTIONS_WORKER_RUNTIME=dotnet-isolated`. From the repository root, start Functions and post the synthetic report.
 
 ```bash
 npx --yes --package azure-functions-core-tools@4 func start --no-build \
@@ -72,7 +77,7 @@ scripts/dotnet.sh run --no-build --project src/Exchange.Cli -- replay 1 Alameda
 
 ### Test
 
-Run `scripts/dotnet.sh test` for parser, validation, routing, and legacy parity checks. Run `scripts/smoke.sh` against an active Functions app. The [CI workflow](.github/workflows/ci.yml) provisions SQL Server and runs migration, role, load, query tuning, point-in-time restore, SQL Agent, smoke, health, and blocking checks. See the [test report](docs/test-report.md) for evidence and acceptance criteria.
+Run `scripts/dotnet.sh test` for parser, validation, routing, and legacy parity checks. Run `scripts/smoke.sh` against an active Functions app. The [CI workflow](.github/workflows/ci.yml) provisions SQL Server and runs migration, role, load, query tuning, point-in-time restore, SQL Agent, partner admission, SFTP batch, health, and blocking checks. See the [test report](docs/test-report.md) for evidence and acceptance criteria.
 
 ## Results
 
@@ -87,7 +92,9 @@ These figures come from a [GitHub Actions run](https://github.com/evwalt/disease
 
 ## Roadmap
 
-- Deploy to a dedicated Azure resource group and smoke-test the managed identities, gateway, and Data Factory pipeline. Sign in with Azure CLI and set `EXCHANGE_OPERATOR_EMAIL` and `EXCHANGE_DEPLOY_IPV4` for [deployment](scripts/azure/deploy.sh). Use the [gateway smoke script](scripts/azure/smoke.sh) and the [prompted teardown script](scripts/azure/teardown.sh) with that group. Azure usage can incur charges.
+- Deploy to a dedicated Azure resource group and smoke-test the managed identities, gateway, and Data Factory pipeline. Sign in with Azure CLI and set `EXCHANGE_OPERATOR_EMAIL` and `EXCHANGE_DEPLOY_IPV4` for [deployment](scripts/azure/deploy.sh). Use the [gateway smoke script](scripts/azure/smoke.sh) and the [prompted teardown script](scripts/azure/teardown.sh) with that group. See the [four-hour cost estimate](scripts/azure/estimate.md).
+- Verify Consumption client-certificate forwarding, SFTP delivery, manual-review callbacks, and the Azure DevOps promotion flow in Azure.
+- Exercise the [SQL Managed Instance free offer](docs/managed-instance.md) and restore drill.
 - Run the notebook on Databricks against the public CSV in a governed volume and verify the Delta tables and reconciliation.
 - Add a jurisdiction delivery connector with an agreed transport, acknowledgment policy, and delivery SLO.
 
@@ -99,7 +106,8 @@ These figures come from a [GitHub Actions run](https://github.com/evwalt/disease
 | `tests/` | xUnit tests |
 | `db/` | Versioned SQL, rollback scripts, server and Agent config, and restore drill |
 | `data/` | Public counts and synthetic report fixtures |
-| `infra/` | Azure infrastructure and gateway policy |
+| `infra/` | Azure infrastructure, partner gateway, and optional workflow and managed instance |
+| `pipelines/` | Azure DevOps build, security, and release templates |
 | `monitoring/` | KQL for the workbook and alerts |
 | `scripts/` | SQL, smoke, health, fault injection, and Azure operations |
 | `databricks/` | Delta notebook source and Spark transformation tests |
