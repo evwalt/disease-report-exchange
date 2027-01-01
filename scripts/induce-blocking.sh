@@ -24,8 +24,10 @@ for attempt in {1..30}; do
     sleep 0.3
 done
 printf 'Blocker session %s acquired intake lock at %s UTC\n' "$blocker" "$(date -u +%FT%TZ)" | tee "$dir/timeline"
+auth=()
+if [[ -n ${EXCHANGE_CERT_SHA256:-} ]]; then auth+=(-H "x-exchange-certificate-sha256: $EXCHANGE_CERT_SHA256"); fi
 post() {
-    curl -sS --max-time 20 -o "$dir/$1.ack" -w '%{http_code}\n' -H 'Content-Type: application/hl7-v2' \
+    curl -sS --max-time 20 -o "$dir/$1.ack" -w '%{http_code}\n' "${auth[@]}" -H 'Content-Type: application/hl7-v2' \
         --data-binary "@$dir/$2.hl7" "$base/reports"
 }
 for id in A B; do

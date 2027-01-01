@@ -6,6 +6,11 @@ mkdir -p build/smoke
 auth=()
 if [[ -n ${EXCHANGE_APIM_KEY:-} ]]; then auth=(-H "Ocp-Apim-Subscription-Key: $EXCHANGE_APIM_KEY"); fi
 if [[ -n ${EXCHANGE_FUNCTION_KEY:-} ]]; then auth+=(-H "x-functions-key: $EXCHANGE_FUNCTION_KEY"); fi
+if [[ -n ${EXCHANGE_CERT_SHA256:-} ]]; then auth+=(-H "x-exchange-certificate-sha256: $EXCHANGE_CERT_SHA256"); fi
+if [[ -n ${EXCHANGE_CLIENT_CERT:-} ]]; then
+    : "${EXCHANGE_CLIENT_KEY:?Set the PEM client private key}"
+    auth+=(--cert "$EXCHANGE_CLIENT_CERT" --key "$EXCHANGE_CLIENT_KEY")
+fi
 send() {
     local name=$1 expected=$2 ack=$3 input=$4 actual
     actual=$(curl --silent --show-error --max-time 30 -o "build/smoke/$name.ack" -w '%{http_code}' \

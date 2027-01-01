@@ -32,9 +32,13 @@ trap cleanup EXIT
 admin_id=$(az ad signed-in-user show --query id --output tsv)
 admin_name=$(az ad signed-in-user show --query userPrincipalName --output tsv)
 az group create -n "$group" -l "$location" --output none
+sftp_parameters=()
+if [[ -n ${EXCHANGE_SFTP_PARTNERS_FILE:-} ]]; then
+    sftp_parameters=(enableSftp=true "sftpPartners=$(cat "$EXCHANGE_SFTP_PARTNERS_FILE")")
+fi
 az deployment group create -g "$group" -n exchange --template-file infra/main.bicep \
     --parameters "location=$location" "prefix=$prefix" "administratorName=$admin_name" \
-    "administratorObjectId=$admin_id" "operatorEmail=$EXCHANGE_OPERATOR_EMAIL" \
+    "administratorObjectId=$admin_id" "operatorEmail=$EXCHANGE_OPERATOR_EMAIL" "${sftp_parameters[@]}" \
     --query properties.outputs --output json >"$scratch/outputs.json"
 
 value() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["value"])' "$scratch/outputs.json" "$1"; }
@@ -79,5 +83,10 @@ JSON
 unset key
 az deployment group create -g "$group" -n exchange-gateway --template-file infra/gateway.bicep \
     --parameters "@$scratch/gateway.json" "gatewayName=$gateway" "vaultName=$vault" "appHost=$app_host" --output none
+sftp_storage=$(value sftpStorageName)
+if [[ -n $sftp_storage ]]; then
+    az deployment group create -g "$group" -n exchange-partner-events --template-file infra/partner-sftp-events.bicep \
+        --parameters "storageName=$sftp_storage" "appName=$app" --output none
+fi
 printf 'Gateway ready for smoke checks at https://%s.azure-api.net/exchange\n' "$gateway"
 printf 'To run the public-file pipeline, use the LoadPublicReference pipeline in %s.\n' "$factory"

@@ -66,6 +66,17 @@ resource policy 'Microsoft.ApiManagement/service/apis/policies@2024-05-01' = {
         <inbound>
           <base />
           <rate-limit calls="60" renewal-period="60" />
+          <choose>
+            <when condition="@(context.Request.Certificate == null)">
+              <set-header name="x-exchange-certificate-sha256" exists-action="delete" />
+            </when>
+            <otherwise>
+              <set-header name="x-exchange-certificate-sha256" exists-action="override">
+                <value>@(BitConverter.ToString(new SHA256Managed().ComputeHash(context.Request.Certificate.RawData)).Replace("-", ""))</value>
+              </set-header>
+            </otherwise>
+          </choose>
+          <set-query-parameter name="code" exists-action="delete" />
           <set-header name="x-functions-key" exists-action="override">
             <value>{{exchange-intake-key}}</value>
           </set-header>

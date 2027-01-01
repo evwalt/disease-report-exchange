@@ -13,15 +13,17 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build -warnaserror
       - run: dotnet test --no-build
-      - run: shellcheck scripts/*.sh scripts/azure/*.sh
+      - run: shellcheck scripts/*.sh scripts/azure/*.sh scripts/partners/*.sh
       - name: Parse PowerShell
         shell: pwsh
         run: |
           $tokens = $null
           $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-              "$PWD/scripts/Test-ExchangeHealth.ps1", [ref]$tokens, [ref]$errors) > $null
-          if ($errors) { $errors | Write-Error; exit 1 }
+          foreach ($script in (Get-ChildItem scripts -Filter *.ps1 -Recurse)) {
+              [System.Management.Automation.Language.Parser]::ParseFile(
+                  $script.FullName, [ref]$tokens, [ref]$errors) > $null
+              if ($errors) { $errors | Write-Error; exit 1 }
+          }
 
   sql-and-functions:
     runs-on: ubuntu-latest
@@ -51,7 +53,7 @@ jobs:
         env:
           SQL_CONTAINER: ${{ job.services.sql.id }}
         run: scripts/run-sql.sh
-      - name: Run Functions smoke, health, and blocking recovery
+      - name: Run Functions smoke, partner intake, Azurite batch, health, and blocking recovery
         env:
           SQL_CONTAINER: ${{ job.services.sql.id }}
           FUNCTIONS_WORKER_RUNTIME: dotnet-isolated
@@ -74,6 +76,8 @@ jobs:
             build/blocking/recovery
             build/functions.log
             build/smoke-results.log
+            build/partner-results.log
+            build/partner-batch.log
 
   bicep:
     runs-on: ubuntu-latest
@@ -83,10 +87,10 @@ jobs:
         run: |
           mkdir -p build
           az bicep install
-          az bicep lint --file infra/main.bicep
-          az bicep lint --file infra/gateway.bicep
-          az bicep build --file infra/main.bicep --outfile build/main.json
-          az bicep build --file infra/gateway.bicep --outfile build/gateway.json
+          for template in infra/*.bicep; do
+            az bicep lint --file "$template"
+            az bicep build --file "$template" --outfile "build/$(basename "${template%.bicep}").json"
+          done
 
   spark:
     runs-on: ubuntu-latest

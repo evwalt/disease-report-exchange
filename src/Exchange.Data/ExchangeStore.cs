@@ -8,7 +8,7 @@ namespace Exchange.Data;
 
 public sealed record Receipt(long IntakeId, string AckCode, string Ack, string Outcome, string? Reason);
 
-public sealed class ExchangeStore(string connectionString, int commandTimeout = 15)
+public sealed partial class ExchangeStore(string connectionString, int commandTimeout = 15)
 {
     public async Task<Receipt> ReceiveAsync(string raw, Intake intake, CancellationToken cancellationToken)
     {

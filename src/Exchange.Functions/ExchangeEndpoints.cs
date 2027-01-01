@@ -11,6 +11,8 @@ namespace Exchange.Functions;
 
 public sealed class ExchangeEndpoints(ExchangeStore store, ReferenceLoader loader, ILogger<ExchangeEndpoints> log)
 {
+    private static readonly bool RequireCertificate =
+        !string.Equals(Environment.GetEnvironmentVariable("EXCHANGE_REQUIRE_PARTNER_CERTIFICATE"), "false", StringComparison.OrdinalIgnoreCase);
     private const int MaxBytes = 256 * 1024;
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
@@ -37,7 +39,24 @@ public sealed class ExchangeEndpoints(ExchangeStore store, ReferenceLoader loade
         var control = intake.ControlId is { } value && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')
             ? value : "[unavailable]";
         Receipt receipt;
-        try { receipt = await store.ReceiveAsync(raw, intake, cancellationToken); }
+        try
+        {
+            if (RequireCertificate)
+            {
+                var thumbprint = request.Headers.TryGetValues(PartnerCertificates.Header, out var values)
+                    ? string.Join(",", values) : null;
+                var certificate = PartnerCertificates.ParseThumbprint(thumbprint) is { } hash
+                    ? await store.FindPartnerCertificateAsync(hash, cancellationToken) : null;
+                if (PartnerCertificates.Validate(thumbprint, certificate, intake.Facility, DateTimeOffset.UtcNow) is { } rejection)
+                {
+                    log.LogWarning("Partner intake rejected {Reason}", rejection);
+                    var denied = request.CreateResponse(HttpStatusCode.Forbidden);
+                    await denied.WriteAsJsonAsync(new { reason = rejection.ToString() }, cancellationToken);
+                    return denied;
+                }
+            }
+            receipt = await store.ReceiveAsync(raw, intake, cancellationToken);
+        }
         catch (SqlException error)
         {
             log.LogWarning("Intake {ControlId} {Outcome}", control, error.Number == -2 ? "Timeout" : "Unavailable");

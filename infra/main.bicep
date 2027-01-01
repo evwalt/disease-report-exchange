@@ -7,6 +7,9 @@ param prefix string = 'dre'
 param administratorName string
 param administratorObjectId string
 param operatorEmail string
+param enableSftp bool = false
+@description('Each entry has container, username, facility, and sshPublicKey fields.')
+param sftpPartners array = []
 param publicCsvUrl string = 'https://data.chhs.ca.gov/dataset/16f9c02c-cf2a-4d46-b772-68cdaaeeea7a/resource/b83a64db-31fe-4c54-806c-edbeb61c7b7d/download/idbcounts.csv'
 
 var suffix = uniqueString(subscription().id, resourceGroup().id)
@@ -154,7 +157,7 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
     siteConfig: {
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
-      appSettings: [
+      appSettings: concat([
         { name: 'AzureWebJobsStorage__accountName', value: hostStorage.name }
         { name: 'AzureWebJobsStorage__credential', value: 'managedidentity' }
         { name: 'AzureWebJobsStorage__clientId', value: identity.properties.clientId }
@@ -164,7 +167,13 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'EXCHANGE_SQL', value: 'Server=tcp:${sql.properties.fullyQualifiedDomainName},1433;Database=${database.name};Authentication=Active Directory Managed Identity;User Id=${identity.properties.clientId};Encrypt=True;Connect Timeout=15;' }
         // Azure uses the current public feed from ADF. Local Functions exercise the bundled snapshot.
         { name: 'AzureWebJobs.LoadReference.Disabled', value: 'true' }
-      ]
+        { name: 'EXCHANGE_REQUIRE_PARTNER_CERTIFICATE', value: 'true' }
+      ], enableSftp ? [
+        { name: 'EXCHANGE_BATCH_BLOB_URI', value: sftp!.outputs.blobUri }
+        { name: 'EXCHANGE_BATCH_PARTNERS', value: string(toObject(sftpPartners, partner => partner.container, partner => partner.facility)) }
+      ] : [
+        { name: 'AzureWebJobs.ReceivePartnerBatch.Disabled', value: 'true' }
+      ])
     }
     functionAppConfig: {
       runtime: { name: 'dotnet-isolated', version: '10.0' }
@@ -186,7 +195,7 @@ resource gateway 'Microsoft.ApiManagement/service@2024-05-01' = {
   location: location
   sku: { name: 'Consumption', capacity: 0 }
   identity: { type: 'SystemAssigned' }
-  properties: { publisherEmail: operatorEmail, publisherName: 'Disease report exchange' }
+  properties: { publisherEmail: operatorEmail, publisherName: 'Disease report exchange', enableClientCertificate: true }
 }
 
 var secretsUser = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')
@@ -212,6 +221,16 @@ module factory 'factory.bicep' = {
   }
 }
 
+module sftp 'partner-sftp.bicep' = if (enableSftp) {
+  name: 'partner-sftp'
+  params: {
+    location: location
+    storageName: '${prefix}s${suffix}'
+    workerPrincipalId: identity.properties.principalId
+    partners: sftpPartners
+  }
+}
+
 module operations 'monitoring.bicep' = {
   name: 'exchange-monitoring'
   params: {
@@ -229,3 +248,4 @@ output gatewayName string = gateway.name
 output vaultName string = vault.name
 output workerClientId string = identity.properties.clientId
 output factoryName string = factory.outputs.name
+output sftpStorageName string = enableSftp ? sftp!.outputs.storageName : ''
