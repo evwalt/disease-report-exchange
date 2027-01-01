@@ -1,0 +1,28 @@
+parameters:
+  - name: gate
+    type: string
+
+jobs:
+  - job: ${{ parameters.gate }}
+    displayName: Security gate (${{ parameters.gate }})
+    steps:
+      - checkout: self
+        clean: true
+        persistCredentials: false
+        fetchDepth: 0
+      - ${{ if eq(parameters.gate, 'sast') }}:
+          - template: tools.yml
+            parameters:
+              tools: semgrep
+      - ${{ if eq(parameters.gate, 'dependencies') }}:
+          - template: tools.yml
+            parameters:
+              tools: dotnet
+      - ${{ if eq(parameters.gate, 'secrets') }}:
+          - template: tools.yml
+            parameters:
+              tools: gitleaks
+          - bash: gitleaks git --verbose --no-banner --redact=100 --exit-code 17 .
+            displayName: Scan Git history
+      - bash: scripts/pipeline/gate.sh ${{ parameters.gate }}
+        displayName: Scan the checked-out source

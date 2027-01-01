@@ -1,0 +1,9 @@
+parameters:
+  - name: tools
+    type: string
+
+steps:
+  - bash: scripts/pipeline/install-tools.sh ${{ parameters.tools }}
+    displayName: Install pinned workspace tools
+    env:
+      EXCHANGE_PIPELINE_TOOLS: $(Pipeline.Workspace)/exchange-tools

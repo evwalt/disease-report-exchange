@@ -1,0 +1,12 @@
+rules:
+  - id: exchange-dynamic-sql
+    languages: [csharp]
+    severity: ERROR
+    message: Use a fixed SQL statement and typed parameters for values.
+    patterns:
+      - pattern-either:
+          - pattern: new SqlCommand($QUERY, ...)
+          - pattern: $COMMAND.CommandText = $QUERY;
+      - metavariable-regex:
+          metavariable: $QUERY
+          regex: '^\s*(\$"|[^\r\n]+\s*\+\s*[^\r\n]+)'

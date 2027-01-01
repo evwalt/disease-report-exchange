@@ -1,0 +1,103 @@
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: [main]
+
+parameters:
+  - name: poolName
+    type: string
+    default: SelfHostedMac
+  - name: releasePoolName
+    type: string
+    default: SelfHostedMacRelease
+  - name: testServiceConnection
+    type: string
+    default: unconfigured
+  - name: productionServiceConnection
+    type: string
+    default: unconfigured
+
+pool:
+  name: ${{ parameters.poolName }}
+  demands:
+    - Agent.OS -equals Darwin
+
+stages:
+  - stage: Build
+    displayName: Build and unit tests
+    jobs:
+      - job: UnitTests
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+          - template: pipelines/tools.yml
+            parameters:
+              tools: dotnet
+          - bash: |
+              set -euo pipefail
+              scripts/dotnet.sh build -warnaserror
+              scripts/dotnet.sh test --no-build
+            displayName: Build and test .NET
+
+  - stage: Security
+    jobs:
+      - ${{ each scan in split('sast,dependencies,secrets', ',') }}:
+          - template: pipelines/security.yml
+            parameters:
+              gate: ${{ scan }}
+
+  - stage: Infrastructure
+    displayName: Build and lint Bicep
+    jobs:
+      - job: Bicep
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+          - template: pipelines/tools.yml
+            parameters:
+              tools: bicep
+          - bash: scripts/pipeline/build-infra.sh "$(Agent.TempDirectory)/exchange-bicep"
+            displayName: Compile every Bicep entry point
+
+  - stage: Package
+    displayName: Publish release artifact
+    jobs:
+      - job: Package
+        steps:
+          - checkout: self
+            clean: true
+            persistCredentials: false
+          - template: pipelines/tools.yml
+            parameters:
+              tools: dotnet bicep
+          - bash: scripts/pipeline/package.sh "$(Build.ArtifactStagingDirectory)/exchange"
+            displayName: Package Functions, migrations, and infrastructure
+          - publish: $(Build.ArtifactStagingDirectory)/exchange
+            artifact: exchange-release
+
+  # Omitting these jobs at template expansion avoids validating nonexistent service connections.
+  - ${{ if and(ne(parameters.testServiceConnection, 'unconfigured'), ne(parameters.productionServiceConnection, 'unconfigured')) }}:
+      - template: pipelines/deploy.yml
+        parameters:
+          stageName: Test
+          previousStage: Package
+          poolName: ${{ parameters.releasePoolName }}
+          environment: exchange-test
+          serviceConnection: ${{ parameters.testServiceConnection }}
+          resourceGroup: $(exchangeTestGroup)
+          appName: $(exchangeTestApp)
+          sqlHost: $(exchangeTestSqlHost)
+      - template: pipelines/deploy.yml
+        parameters:
+          stageName: Production
+          previousStage: Test
+          poolName: ${{ parameters.releasePoolName }}
+          environment: exchange-production
+          serviceConnection: ${{ parameters.productionServiceConnection }}
+          resourceGroup: $(exchangeProductionGroup)
+          appName: $(exchangeProductionApp)
+          sqlHost: $(exchangeProductionSqlHost)
