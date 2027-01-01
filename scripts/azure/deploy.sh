@@ -65,6 +65,8 @@ SQL
 scripts/dotnet.sh run --no-build --project src/Exchange.Cli -- sql "$scratch/roles.sql"
 
 scripts/dotnet.sh publish src/Exchange.Functions -c Release -o "$scratch/app"
+# ZIP entries keep their Unix modes. The Functions host runs as another user and must read them.
+chmod -R a+rX "$scratch/app"
 (cd "$scratch/app" && zip -qr "$scratch/function.zip" .)
 az functionapp deployment source config-zip -g "$group" -n "$app" --src "$scratch/function.zip" --output none
 
