@@ -38,7 +38,7 @@ Run `scripts/partners/Test-PartnerConnection.ps1` with the HTTPS gateway URL, le
 | Signal | Check |
 | --- | --- |
 | TLS error | Confirm the gateway host name and a trusted server chain. Confirm TLS 1.2 or 1.3 and that the issuer supplied the client certificate and key as a pair. The gateway may reject a connection before a Function response. |
-| `MissingCertificate` | Configure the client to present the leaf. Check the Consumption certificate setting and gateway policy. |
+| `MissingCertificate` | Configure the client to present the leaf. Check the Consumption certificate setting and gateway policy. The live Consumption gateway refuses these requests with its own 403 page before the worker sees them. |
 | `UnknownCertificate` | Compare the SHA-256 leaf digest with the enrolled certificate. |
 | `CertificateNotYetValid` or `ExpiredCertificate` | Compare the registry dates with UTC. Use the current leaf within its UTC validity window. |
 | `RevokedCertificate` | Switch to the active replacement or contact the operator. |

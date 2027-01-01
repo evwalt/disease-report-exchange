@@ -30,6 +30,8 @@ flowchart LR
 
 The GitHub Actions workflow exercises Functions directly against SQL Server 2022 and Azurite. In Azure, API Management fronts the Functions app, Data Factory handles the public reference feed, and managed identities authenticate to storage, telemetry, and SQL.
 
+The system ran in temporary Azure resource groups on January 1, 2027, and an Azure DevOps release promoted one artifact from test to production after manual approval. The [test report](docs/test-report.md#live-azure-checks) lists the live results and the defects they exposed. To repeat the run, sign in with Azure CLI, set `EXCHANGE_OPERATOR_EMAIL` and `EXCHANGE_DEPLOY_IPV4`, and use the [deployment](scripts/azure/deploy.sh), [gateway smoke](scripts/azure/smoke.sh), and [teardown](scripts/azure/teardown.sh) scripts. See the [cost estimate](scripts/azure/estimate.md).
+
 See the [partner onboarding and renewal guide](docs/partner-connections.md), [manual review workflow](docs/review-workflow.md), and [release pipeline](docs/release-pipeline.md).
 
 ## Design decisions
@@ -92,9 +94,7 @@ These figures come from a [GitHub Actions run](https://github.com/evwalt/disease
 
 ## Roadmap
 
-- Deploy to a dedicated Azure resource group and smoke-test the managed identities, gateway, and Data Factory pipeline. Sign in with Azure CLI and set `EXCHANGE_OPERATOR_EMAIL` and `EXCHANGE_DEPLOY_IPV4` for [deployment](scripts/azure/deploy.sh). Use the [gateway smoke script](scripts/azure/smoke.sh) and the [prompted teardown script](scripts/azure/teardown.sh) with that group. See the [four-hour cost estimate](scripts/azure/estimate.md).
-- Verify Consumption client-certificate forwarding, SFTP delivery, manual-review callbacks, and the Azure DevOps promotion flow in Azure.
-- Exercise the [SQL Managed Instance free offer](docs/managed-instance.md) and restore drill.
+- Run the [SQL Managed Instance template](docs/managed-instance.md) in a subscription with quota for it.
 - Run the notebook on Databricks against the public CSV in a governed volume and verify the Delta tables and reconciliation.
 - Add a jurisdiction delivery connector with an agreed transport, acknowledgment policy, and delivery SLO.
 

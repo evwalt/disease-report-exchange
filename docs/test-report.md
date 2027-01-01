@@ -19,3 +19,27 @@ The xUnit suite covers nondefault separators, escape decoding, field repetition,
 | Blocking | Real SQL lock, concurrent HTTP timeouts, evidence capture, and one persisted report per retried control ID | Passed. Recovered in 9 seconds. |
 
 The workflow writes SQL and HTTP evidence to the job summary and uploads the raw diagnostics as an artifact.
+
+## Live Azure checks
+
+These checks ran on January 1, 2027 in temporary Azure resource groups with synthetic reports and the public disease counts.
+
+| Area | Measured evidence |
+| --- | --- |
+| Partner certificates at the gateway | Valid and renewed certificates returned 200. Expired, future, unknown, wrong-sender, and revoked certificates returned 403 with their reason. The gateway refused requests without a certificate, including one with a forged fingerprint header. |
+| Intake smoke suite | Accepted, duplicate, invalid, wrong-type, manual-review, and conflict cases matched their expected HTTP status and acknowledgment. |
+| SFTP batch | A key-authenticated upload was processed through Event Grid and acknowledged with `AA`. The partner account could not list the results container. |
+| Data Factory | 4,550 public rows were copied, staged, and published. |
+| Failure drill | Removing the worker's database role made all eight reports return 503. The intake failure alert fired about four minutes later, the logs tied each refused report to an operation ID, and a resent report succeeded after the role was restored. |
+| Manual review | The Logic App found an open item, requested a decision, received the callback, and replayed the report. Unauthenticated calls to the review API and the test receiver returned 401. |
+| SQL Server VM restore | 500,000 rows were backed up to Blob Storage and restored in 6.2 seconds with matching row counts and checksums. `DBCC CHECKDB` and three SQL Server Agent jobs succeeded. |
+| Azure DevOps release | One artifact passed the build, tests, and three security gates, deployed to test with federated sign-in, waited for manual approval, and then deployed to production. Both health checks returned 200 in each environment. |
+
+The live run exposed defects that local checks had missed:
+
+- The deployment package kept owner-only file permissions, so the Functions host could not read it.
+- The Data Factory storage connection named an authentication type that the service rejects.
+- Bulk copy needed read access to the staging table.
+- The release script read the app host name from a field that Flex Consumption leaves empty.
+
+SQL Managed Instance was not deployed because the subscription had no quota for it.
